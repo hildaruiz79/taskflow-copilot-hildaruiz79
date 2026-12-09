@@ -1,0 +1,8 @@
+Plan       ■■■■■■■■■■■■■■■■■■■■ 1% used • resets in 22 days
+           18 / 1,500 AIC
+
+--- al empezar el dia (MP-2) ---
+Get-Clipboard | Set-Content $HOME\usage-dia2-inicio.txt
+Select-String -Path $HOME\usage-dia2-inicio.txt -Pattern '\d+ / [\d,]+ AIC'
+Plan       ■■■■■■■■■■■■■■■■■■■■ 0% used • resets in 22 days
+           5 / 1,500 AIC
