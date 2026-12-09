@@ -1,0 +1,241 @@
+{
+  "totalPremiumRequestCost": 2,
+  "totalUserRequests": 2,
+  "totalNanoAiu": 1052086500,
+  "aiCreditsStatus": "complete",
+  "tokenDetails": {
+    "input": {
+      "tokenCount": 38459
+    },
+    "cache_read": {
+      "tokenCount": 330849
+    },
+    "cache_write": {
+      "tokenCount": 41057
+    },
+    "output": {
+      "tokenCount": 7467
+    }
+  },
+  "totalApiDurationMs": 67510,
+  "sessionStartTime": "2026-12-09T01:29:00.366Z",
+  "codeChanges": {
+    "linesAdded": 97,
+    "linesRemoved": 1,
+    "filesModifiedCount": 1,
+    "filesModified": [
+      "C:\\Users\\hilda\\taskflow-copilot-hildaruiz79\\docs\\ARQUITECTURA.md"
+    ]
+  },
+  "modelMetrics": {
+    "gpt-6-luna": {
+      "requests": {
+        "count": 10,
+        "cost": 2
+      },
+      "usage": {
+        "inputTokens": 328061,
+        "outputTokens": 5032,
+        "cacheReadTokens": 286974,
+        "cacheWriteTokens": 41057,
+        "reasoningTokens": 2497
+      },
+      "cacheExpiresAt": "2026-12-09T02:23:56.489Z",
+      "totalNanoAiu": 1052086500,
+      "aiCreditsStatus": "complete",
+      "tokenDetails": {
+        "input": {
+          "tokenCount": 30
+        },
+        "cache_read": {
+          "tokenCount": 286974
+        },
+        "cache_write": {
+          "tokenCount": 41057
+        },
+        "output": {
+          "tokenCount": 5032
+        }
+      }
+    },
+    "copilot-search-a": {
+      "requests": {
+        "count": 8,
+        "cost": 0
+      },
+      "usage": {
+        "inputTokens": 82304,
+        "outputTokens": 2435,
+        "cacheReadTokens": 43875,
+        "cacheWriteTokens": 0
+      },
+      "totalNanoAiu": 0,
+      "aiCreditsStatus": "complete",
+      "tokenDetails": {
+        "input": {
+          "tokenCount": 38429
+        },
+        "cache_read": {
+          "tokenCount": 43875
+        },
+        "cache_write": {
+          "tokenCount": 0
+        },
+        "output": {
+          "tokenCount": 2435
+        }
+      }
+    }
+  },
+  "agentMetrics": {
+    "main": {
+      "totalApiDurationMs": 53573,
+      "totalNanoAiu": 1052086500,
+      "modelMetrics": {
+        "gpt-6-luna": {
+          "requests": {
+            "count": 10,
+            "cost": 2
+          },
+          "usage": {
+            "inputTokens": 328061,
+            "outputTokens": 5032,
+            "cacheReadTokens": 286974,
+            "cacheWriteTokens": 41057,
+            "reasoningTokens": 2497
+          },
+          "totalNanoAiu": 1052086500,
+          "tokenDetails": {
+            "input": {
+              "tokenCount": 30
+            },
+            "cache_read": {
+              "tokenCount": 286974
+            },
+            "cache_write": {
+              "tokenCount": 41057
+            },
+            "output": {
+              "tokenCount": 5032
+            }
+          }
+        }
+      }
+    },
+    "search-subagent": {
+      "agentName": "search-subagent",
+      "invocationCount": 2,
+      "totalApiDurationMs": 13937,
+      "totalNanoAiu": 0,
+      "modelMetrics": {
+        "copilot-search-a": {
+          "requests": {
+            "count": 8,
+            "cost": 0
+          },
+          "usage": {
+            "inputTokens": 82304,
+            "outputTokens": 2435,
+            "cacheReadTokens": 43875,
+            "cacheWriteTokens": 0
+          },
+          "totalNanoAiu": 0,
+          "tokenDetails": {
+            "input": {
+              "tokenCount": 38429
+            },
+            "cache_read": {
+              "tokenCount": 43875
+            },
+            "cache_write": {
+              "tokenCount": 0
+            },
+            "output": {
+              "tokenCount": 2435
+            }
+          }
+        }
+      }
+    }
+  },
+  "providerModelMetrics": [
+    {
+      "provider": {
+        "id": "copilot",
+        "label": "GitHub Copilot",
+        "kind": "copilot"
+      },
+      "modelId": "gpt-6-luna",
+      "metrics": {
+        "requests": {
+          "count": 10,
+          "cost": 2
+        },
+        "usage": {
+          "inputTokens": 328061,
+          "outputTokens": 5032,
+          "cacheReadTokens": 286974,
+          "cacheWriteTokens": 41057,
+          "reasoningTokens": 2497
+        },
+        "totalNanoAiu": 1052086500,
+        "aiCreditsStatus": "complete",
+        "tokenDetails": {
+          "input": {
+            "tokenCount": 30
+          },
+          "cache_read": {
+            "tokenCount": 286974
+          },
+          "cache_write": {
+            "tokenCount": 41057
+          },
+          "output": {
+            "tokenCount": 5032
+          }
+        }
+      },
+      "modelDisplayName": "GPT-6 Luna"
+    },
+    {
+      "provider": {
+        "id": "copilot",
+        "label": "GitHub Copilot",
+        "kind": "copilot"
+      },
+      "modelId": "copilot-search-a",
+      "metrics": {
+        "requests": {
+          "count": 8,
+          "cost": 0
+        },
+        "usage": {
+          "inputTokens": 82304,
+          "outputTokens": 2435,
+          "cacheReadTokens": 43875,
+          "cacheWriteTokens": 0
+        },
+        "totalNanoAiu": 0,
+        "aiCreditsStatus": "complete",
+        "tokenDetails": {
+          "input": {
+            "tokenCount": 38429
+          },
+          "cache_read": {
+            "tokenCount": 43875
+          },
+          "cache_write": {
+            "tokenCount": 0
+          },
+          "output": {
+            "tokenCount": 2435
+          }
+        }
+      },
+      "modelDisplayName": "Copilot Agent A"
+    }
+  ],
+  "currentModel": "gpt-6-luna",
+  "lastCallInputTokens": 41060,
+  "lastCallOutputTokens": 45
+}
