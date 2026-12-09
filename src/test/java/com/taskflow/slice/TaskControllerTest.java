@@ -21,6 +21,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -106,6 +107,22 @@ class TaskControllerTest {
         mockMvc.perform(get("/tasks/999"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404));
+    }
+
+    @Test
+    void getOverdueTasks_retorna200ConTareasEnOrden() throws Exception {
+        when(taskService.vencidas()).thenReturn(List.of(
+                new Task(7L, "Más vencida", "desc", TaskStatus.IN_PROGRESS, Priority.MED,
+                        1L, 1L, LocalDate.now().minusDays(3)),
+                new Task(8L, "Menos vencida", "desc", TaskStatus.TODO, Priority.LOW,
+                        1L, null, LocalDate.now().minusDays(1))));
+
+        mockMvc.perform(get("/tasks/overdue"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].id").value(7))
+                .andExpect(jsonPath("$[0].title").value("Más vencida"))
+                .andExpect(jsonPath("$[1].id").value(8));
     }
 
     // ==================== Escritura (la validación y el advice SÍ viven en el slice) ====================
