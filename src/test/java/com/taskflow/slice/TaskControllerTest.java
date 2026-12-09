@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.hamcrest.Matchers.matchesPattern;
+import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
@@ -123,6 +124,19 @@ class TaskControllerTest {
                 .andExpect(jsonPath("$[0].id").value(7))
                 .andExpect(jsonPath("$[0].title").value("Más vencida"))
                 .andExpect(jsonPath("$[1].id").value(8));
+    }
+
+    @Test
+    void getUnassignedTasks_retorna200ConTareaSinResponsable() throws Exception {
+        when(taskService.sinResponsable()).thenReturn(List.of(
+                new Task(10L, "Sin responsable", "desc", TaskStatus.TODO, Priority.MED,
+                        1L, null, null)));
+
+        mockMvc.perform(get("/tasks/unassigned"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(10))
+                .andExpect(jsonPath("$[0].assigneeId").value(nullValue()));
     }
 
     // ==================== Escritura (la validación y el advice SÍ viven en el slice) ====================

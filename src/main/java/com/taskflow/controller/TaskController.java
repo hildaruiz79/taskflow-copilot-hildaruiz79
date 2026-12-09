@@ -80,6 +80,14 @@ public class TaskController {
         return taskService.vencidas().stream().map(TaskMapper::aResponse).toList();
     }
 
+    /** GET /tasks/unassigned — tareas sin responsable, ordenadas por fecha ascendente. */
+    @Operation(summary = "Lista tareas sin responsable",
+            description = "Devuelve las tareas sin responsable ordenadas por fecha ascendente.")
+    @GetMapping("/tasks/unassigned")
+    public List<TaskResponse> getUnassignedTasks() {
+        return taskService.sinResponsable().stream().map(TaskMapper::aResponse).toList();
+    }
+
     /** GET /tasks/{id} — 200 con TaskResponse, o 404 uniforme (orElseThrow -> advice). */
     @Operation(summary = "Obtiene una tarea por id",
             description = "200 con el TaskResponse; 404 uniforme si el id no existe.")

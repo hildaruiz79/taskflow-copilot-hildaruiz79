@@ -177,6 +177,41 @@ class TaskServiceTest {
         }
     }
 
+    @Nested
+    @DisplayName("sinResponsable")
+    class SinResponsable {
+
+        @Test
+        void sinResponsable_devuelveSoloLasSinResponsableOrdenadasPorFecha() {
+            LocalDate hoy = LocalDate.now();
+            Task sinResponsableEnDiezDias = tareaConFecha(
+                    1L, "En diez días", TaskStatus.TODO, hoy.plusDays(10));
+            Task conResponsable = tarea(2L, "Con responsable", 5L);
+            Task sinResponsableSinFecha = tarea(3L, "Sin fecha", null);
+            Task sinResponsableEnDosDias = tareaConFecha(
+                    4L, "En dos días", TaskStatus.TODO, hoy.plusDays(2));
+
+            when(repository.findAll()).thenReturn(List.of(
+                    sinResponsableEnDiezDias,
+                    conResponsable,
+                    sinResponsableSinFecha,
+                    sinResponsableEnDosDias));
+
+            List<Task> resultado = service.sinResponsable();
+
+            assertEquals(List.of(4L, 1L, 3L), resultado.stream().map(Task::getId).toList());
+        }
+
+        @Test
+        void sinResponsable_soloConTareasAsignadas_devuelveListaVacia() {
+            when(repository.findAll()).thenReturn(List.of(
+                    tarea(1L, "Primera asignada", 5L),
+                    tarea(2L, "Segunda asignada", 6L)));
+
+            assertEquals(List.of(), service.sinResponsable());
+        }
+    }
+
     /** Fabrica una Task de rehidratación REAL (dato, no mock). assigneeId null = sin responsable. */
     private Task tarea(Long id, String title, Long assigneeId) {
         try {
