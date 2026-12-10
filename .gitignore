@@ -7,3 +7,6 @@ data/
 .idea/
 *.iml
 .playwright-mcp/
+.classpath
+.project
+.settings/
