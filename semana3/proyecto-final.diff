@@ -1,0 +1,258 @@
+diff --git a/src/main/java/com/taskflow/controller/ReportController.java b/src/main/java/com/taskflow/controller/ReportController.java
+new file mode 100644
+index 0000000..8094bbf
+--- /dev/null
++++ b/src/main/java/com/taskflow/controller/ReportController.java
+@@ -0,0 +1,30 @@
++package com.taskflow.controller;
++
++import com.taskflow.dto.ProjectProgressResponse;
++import com.taskflow.service.ProjectService;
++import io.swagger.v3.oas.annotations.Operation;
++import io.swagger.v3.oas.annotations.tags.Tag;
++import org.springframework.web.bind.annotation.GetMapping;
++import org.springframework.web.bind.annotation.RestController;
++
++import java.util.List;
++
++/** Endpoints HTTP de reportes. */
++@RestController
++@Tag(name = "Reports", description = "Reportes de avance de los proyectos.")
++public class ReportController {
++
++    private final ProjectService projectService;
++
++    public ReportController(ProjectService projectService) {
++        this.projectService = projectService;
++    }
++
++    /** GET /reports/progress — avance de todos los proyectos. */
++    @Operation(summary = "Muestra el avance de los proyectos",
++            description = "Devuelve el total de tareas, las terminadas y su porcentaje por proyecto.")
++    @GetMapping("/reports/progress")
++    public List<ProjectProgressResponse> getProgress() {
++        return projectService.progresoPorProyecto();
++    }
++}
+diff --git a/src/main/java/com/taskflow/dto/ProjectProgressResponse.java b/src/main/java/com/taskflow/dto/ProjectProgressResponse.java
+new file mode 100644
+index 0000000..4c64774
+--- /dev/null
++++ b/src/main/java/com/taskflow/dto/ProjectProgressResponse.java
+@@ -0,0 +1,13 @@
++package com.taskflow.dto;
++
++/**
++ * Avance de un proyecto: total de tareas, tareas terminadas y porcentaje completado.
++ */
++public record ProjectProgressResponse(
++        Long projectId,
++        String projectName,
++        long totalTasks,
++        long doneTasks,
++        double percentDone
++) {
++}
+diff --git a/src/main/java/com/taskflow/mapper/ProjectMapper.java b/src/main/java/com/taskflow/mapper/ProjectMapper.java
+index 7ffbddc..6d07b6f 100644
+--- a/src/main/java/com/taskflow/mapper/ProjectMapper.java
++++ b/src/main/java/com/taskflow/mapper/ProjectMapper.java
+@@ -1,6 +1,7 @@
+ package com.taskflow.mapper;
+ 
+ import com.taskflow.dto.ProjectResponse;
++import com.taskflow.dto.ProjectProgressResponse;
+ import com.taskflow.dto.ProjectSummaryResponse;
+ import com.taskflow.model.Project;
+ import com.taskflow.model.TaskStatus;
+@@ -26,6 +27,13 @@ public final class ProjectMapper {
+                 p.getOwnerId(), p.getCreatedAt());
+     }
+ 
++    /** Proyecto y conteos calculados por el servicio -> DTO de avance. */
++    public static ProjectProgressResponse aProgreso(Project proyecto, long totalTasks,
++                                                     long doneTasks, double percentDone) {
++        return new ProjectProgressResponse(proyecto.getId(), proyecto.getName(),
++                totalTasks, doneTasks, percentDone);
++    }
++
+     /** Conteos calculados por el servicio -> DTO de resumen del proyecto. */
+     public static ProjectSummaryResponse aResumen(Long projectId, String projectName, long totalTasks,
+                                                    Map<TaskStatus, Long> byStatus, long overdue) {
+diff --git a/src/main/java/com/taskflow/service/ProjectService.java b/src/main/java/com/taskflow/service/ProjectService.java
+index 536128e..02dbb44 100644
+--- a/src/main/java/com/taskflow/service/ProjectService.java
++++ b/src/main/java/com/taskflow/service/ProjectService.java
+@@ -1,6 +1,7 @@
+ package com.taskflow.service;
+ 
+ import com.taskflow.dto.ProjectRequest;
++import com.taskflow.dto.ProjectProgressResponse;
+ import com.taskflow.dto.ProjectSummaryResponse;
+ import com.taskflow.exception.ProjectNotFoundException;
+ import com.taskflow.model.Project;
+@@ -15,6 +16,7 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
+ import org.springframework.stereotype.Service;
+ 
+ import java.time.LocalDate;
++import java.util.Comparator;
+ import java.util.List;
+ import java.util.EnumMap;
+ import java.util.Map;
+@@ -80,6 +82,24 @@ public class ProjectService {
+                 porEstado, vencidas);
+     }
+ 
++    /** Avance de todos los proyectos, ordenados por id ascendente. */
++    public List<ProjectProgressResponse> progresoPorProyecto() {
++        return projectRepository.findAll().stream()
++                .sorted(Comparator.comparing(Project::getId))
++                .map(proyecto -> {
++                    List<Task> tareas = taskRepository.findByProjectId(proyecto.getId());
++                    long totalTasks = tareas.size();
++                    long doneTasks = tareas.stream()
++                            .filter(ReportService.ES_PENDIENTE.negate())
++                            .count();
++                    double percentDone = totalTasks == 0
++                            ? 0.0
++                            : Math.round((doneTasks * 100.0 / totalTasks) * 10.0) / 10.0;
++                    return ProjectMapper.aProgreso(proyecto, totalTasks, doneTasks, percentDone);
++                })
++                .toList();
++    }
++
+     /**
+      * Crea un proyecto (POST): el request trae name y description; el ownerId NO es una constante
+      * — se resuelve del USERNAME AUTENTICADO (el que puso el JWT en el
+diff --git a/src/test/java/com/taskflow/slice/ProgresoProyectosControllerTest.java b/src/test/java/com/taskflow/slice/ProgresoProyectosControllerTest.java
+new file mode 100644
+index 0000000..aad90f5
+--- /dev/null
++++ b/src/test/java/com/taskflow/slice/ProgresoProyectosControllerTest.java
+@@ -0,0 +1,53 @@
++package com.taskflow.slice;
++
++import com.taskflow.controller.ReportController;
++import com.taskflow.dto.ProjectProgressResponse;
++import com.taskflow.security.JwtAuthenticationFilter;
++import com.taskflow.service.ProjectService;
++import org.junit.jupiter.api.Test;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
++import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
++import org.springframework.test.context.bean.override.mockito.MockitoBean;
++import org.springframework.test.web.servlet.MockMvc;
++
++import java.util.List;
++
++import static org.mockito.Mockito.when;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
++import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
++import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
++
++@WebMvcTest(ReportController.class)
++@AutoConfigureMockMvc(addFilters = false)
++class ProgresoProyectosControllerTest {
++
++    @Autowired
++    private MockMvc mockMvc;
++
++    @MockitoBean
++    private ProjectService projectService;
++
++    @MockitoBean
++    private JwtAuthenticationFilter jwtAuthenticationFilter;
++
++    @Test
++    void getProgress_devuelve200ConCadaCampo() throws Exception {
++        when(projectService.progresoPorProyecto()).thenReturn(List.of(
++                new ProjectProgressResponse(1L, "Plataforma TaskFlow", 5, 1, 20.0),
++                new ProjectProgressResponse(2L, "App Móvil", 3, 1, 33.3)));
++
++        mockMvc.perform(get("/reports/progress"))
++                .andExpect(status().isOk())
++                .andExpect(jsonPath("$[0].projectId").value(1))
++                .andExpect(jsonPath("$[0].projectName").value("Plataforma TaskFlow"))
++                .andExpect(jsonPath("$[0].totalTasks").value(5))
++                .andExpect(jsonPath("$[0].doneTasks").value(1))
++                .andExpect(jsonPath("$[0].percentDone").value(20.0))
++                .andExpect(jsonPath("$[1].projectId").value(2))
++                .andExpect(jsonPath("$[1].projectName").value("App Móvil"))
++                .andExpect(jsonPath("$[1].totalTasks").value(3))
++                .andExpect(jsonPath("$[1].doneTasks").value(1))
++                .andExpect(jsonPath("$[1].percentDone").value(33.3));
++    }
++}
+diff --git a/src/test/java/com/taskflow/unit/ProgresoProyectosServiceTest.java b/src/test/java/com/taskflow/unit/ProgresoProyectosServiceTest.java
+new file mode 100644
+index 0000000..ff6aad9
+--- /dev/null
++++ b/src/test/java/com/taskflow/unit/ProgresoProyectosServiceTest.java
+@@ -0,0 +1,67 @@
++package com.taskflow.unit;
++
++import com.taskflow.dto.ProjectProgressResponse;
++import com.taskflow.exception.TaskValidationException;
++import com.taskflow.model.Priority;
++import com.taskflow.model.Project;
++import com.taskflow.model.Task;
++import com.taskflow.model.TaskStatus;
++import com.taskflow.repository.ProjectRepository;
++import com.taskflow.repository.TaskRepository;
++import com.taskflow.repository.UserRepository;
++import com.taskflow.service.ProjectService;
++import org.junit.jupiter.api.Test;
++import org.junit.jupiter.api.extension.ExtendWith;
++import org.mockito.InjectMocks;
++import org.mockito.Mock;
++import org.mockito.junit.jupiter.MockitoExtension;
++
++import java.util.List;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.mockito.Mockito.when;
++
++@ExtendWith(MockitoExtension.class)
++class ProgresoProyectosServiceTest {
++
++    @Mock
++    private ProjectRepository projectRepository;
++
++    @Mock
++    private TaskRepository taskRepository;
++
++    @Mock
++    private UserRepository userRepository;
++
++    @InjectMocks
++    private ProjectService service;
++
++    @Test
++    void progresoPorProyecto_ordenaCuentaYRedondea() throws TaskValidationException {
++        Project proyecto1 = new Project(1L, "Plataforma TaskFlow", "d", 1L, null);
++        Project proyecto2 = new Project(2L, "App Móvil", "d", 1L, null);
++        Project proyecto3 = new Project(3L, "Migración Legacy", "d", 1L, null);
++        when(projectRepository.findAll()).thenReturn(List.of(proyecto3, proyecto1, proyecto2));
++        when(taskRepository.findByProjectId(1L)).thenReturn(List.of(
++                tarea(1L, 1L, TaskStatus.DONE),
++                tarea(2L, 1L, TaskStatus.TODO),
++                tarea(3L, 1L, TaskStatus.TODO),
++                tarea(4L, 1L, TaskStatus.TODO),
++                tarea(5L, 1L, TaskStatus.TODO)));
++        when(taskRepository.findByProjectId(2L)).thenReturn(List.of(
++                tarea(6L, 2L, TaskStatus.DONE),
++                tarea(7L, 2L, TaskStatus.TODO),
++                tarea(8L, 2L, TaskStatus.TODO)));
++        when(taskRepository.findByProjectId(3L)).thenReturn(List.of());
++
++        assertEquals(List.of(
++                new ProjectProgressResponse(1L, "Plataforma TaskFlow", 5, 1, 20.0),
++                new ProjectProgressResponse(2L, "App Móvil", 3, 1, 33.3),
++                new ProjectProgressResponse(3L, "Migración Legacy", 0, 0, 0.0)),
++                service.progresoPorProyecto());
++    }
++
++    private Task tarea(Long id, Long projectId, TaskStatus status) throws TaskValidationException {
++        return new Task(id, "Tarea " + id, "d", status, Priority.MED, projectId, 1L, null);
++    }
++}

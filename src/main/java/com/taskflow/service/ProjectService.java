@@ -1,6 +1,7 @@
 package com.taskflow.service;
 
 import com.taskflow.dto.ProjectRequest;
+import com.taskflow.dto.ProjectProgressResponse;
 import com.taskflow.dto.ProjectSummaryResponse;
 import com.taskflow.exception.ProjectNotFoundException;
 import com.taskflow.model.Project;
@@ -15,6 +16,7 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
 import java.util.EnumMap;
 import java.util.Map;
@@ -78,6 +80,24 @@ public class ProjectService {
         long vencidas = tareas.stream().filter(Task::estaVencida).count();
         return ProjectMapper.aResumen(proyecto.getId(), proyecto.getName(), tareas.size(),
                 porEstado, vencidas);
+    }
+
+    /** Avance de todos los proyectos, ordenados por id ascendente. */
+    public List<ProjectProgressResponse> progresoPorProyecto() {
+        return projectRepository.findAll().stream()
+                .sorted(Comparator.comparing(Project::getId))
+                .map(proyecto -> {
+                    List<Task> tareas = taskRepository.findByProjectId(proyecto.getId());
+                    long totalTasks = tareas.size();
+                    long doneTasks = tareas.stream()
+                            .filter(ReportService.ES_PENDIENTE.negate())
+                            .count();
+                    double percentDone = totalTasks == 0
+                            ? 0.0
+                            : Math.round((doneTasks * 100.0 / totalTasks) * 10.0) / 10.0;
+                    return ProjectMapper.aProgreso(proyecto, totalTasks, doneTasks, percentDone);
+                })
+                .toList();
     }
 
     /**
